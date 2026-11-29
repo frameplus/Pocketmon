@@ -159,6 +159,71 @@ const Game=(()=>{
    }
    return [whyWon,whyLost]
  }
- return {fieldSizes,types,englishTypes,englishStats,total,powerRanks,icons,colors,statNames,norm,index,search,heard,similar,hp,effect,describe,explain,bigHit,impactLesson,typeLesson}
+ // Use the resolved move and both defending types from the turn that actually happened.
+ function recap(result,pair,d,en=false){
+   const {winner,events}=result;
+   const text=(ko,english)=>en?english:ko;
+   const names=pair.map(p=>en?p.en:p.name),labels=en?englishTypes:types;
+   const move=e=>(en?d.moves[e.move]?.en:d.moves[e.move]?.name)||text('기술','a move');
+   const hits=events.filter(e=>e.kind==='move'&&e.damage>0);
+   const strongest=list=>list.reduce((best,e)=>!best||e.damage>best.damage?e:best,null);
+   const won=hits.filter(e=>e.i===winner),best=strongest(won);
+   const finish=events.findLast(e=>winner>=0&&e.damage>0&&e.hp?.[1-winner]===0&&
+     (e.kind==='indirect'?e.i===1-winner:e.kind==='move'&&e.i===winner));
+   const guard=events.find(e=>e.kind==='move'&&e.i!==winner&&e.effect==='immune'&&e.reason==='ability: Wonder Guard');
+   let reason;
+   if(winner<0)reason=result.capped?text('두 포켓몬 모두 마지막 차례까지 버텼어.','Both Pokémon held on until time ran out.'):text('같은 차례에 두 포켓몬의 체력이 모두 떨어졌어.','Both Pokémon ran out of HP on the same turn.');
+   else if(finish?.kind==='indirect'){
+     const causes={brn:['화상','a burn'],psn:['독','poison'],tox:['독','poison'],recoil:['자기가 쓴 기술의 반동','recoil'],confusion:['혼란','confusion']};
+     const cause=causes[finish.reason?.toLowerCase()]?.[en?1:0]||text('전투 효과','a battle effect');
+     reason=text('마지막에 '+cause+' 때문에 '+names[finish.i]+'의 체력이 다 떨어졌어.',names[finish.i]+' lost its last HP to '+cause+'.');
+     if(finish.reason?.toLowerCase()==='recoil'){
+       const attack=events.slice(0,events.indexOf(finish)).findLast(e=>e.kind==='move'&&e.i===finish.i&&e.round===finish.round);
+       if(attack)reason=text(names[finish.i]+'의 '+move(attack)+'! 이 기술을 쓰면 자기 몸도 다쳐. 그때 '+names[finish.i]+'의 체력이 다 떨어졌어.',names[finish.i]+' used '+move(attack)+'. The move also hurts its user, and the recoil took its last HP.');
+     }
+   }else if(guard)reason=text('불가사의부적 덕분에 '+names[winner]+'에게는 약점을 찌르는 공격만 통해. 상대의 '+move(guard)+' 공격도 막았어.','Wonder Guard protected '+names[winner]+' from '+move(guard)+'. Only a move that hits a weakness can get through.');
+   else if(best){
+     const key=finish?.kind==='move'?finish:best,count=won.filter(e=>e.move===key.move).length;
+     if(count>1)reason=text(names[winner]+'의 '+move(key)+' 공격이 '+count+'번 맞았어. 마지막 한 방에 '+names[1-winner]+'의 체력이 다 떨어졌어.',names[winner]+' landed '+move(key)+' '+count+' times. The last hit knocked out '+names[1-winner]+'.');
+     else reason=text(names[winner]+'의 '+move(key)+'! '+(key.crit?'급소에 맞아서 ':'')+names[1-winner]+'의 '+(finish?'남은 체력이 다 떨어졌어.':'체력이 크게 줄었어.'),names[winner]+' used '+move(key)+(key.crit?' and landed a critical hit':'')+'. '+names[1-winner]+(finish?' ran out of HP.':' lost HP.'));
+   }else reason=text(names[winner]+'에게 마지막까지 체력이 남았어.',names[winner]+' still had HP at the end.');
+   const lessonHit=strongest(won.filter(e=>e.effect==='strong'))||strongest(hits.filter(e=>e.effect==='strong'))||
+     strongest(hits.filter(e=>e.effect==='weak'))||best||strongest(hits);
+   let lesson='';
+   if(lessonHit?.matchup){
+     const e=lessonHit,{type,defender,factor}=e.matchup;
+     const factors=defender.map(id=>d.chart[type-1][id-1]);
+     const same=factors.reduce((a,b)=>a*b,1)===factor;
+     const target=defender.filter((_,i)=>factor>1?factors[i]>1:factors[i]<1).map(id=>labels[id]);
+     if(same&&factor>1&&target.length){
+       lesson=text(labels[type]+' 기술은 '+target.join(' 타입과 ')+' 타입에 강해. '+names[e.i]+'의 '+move(e)+' 공격은 '+names[e.j]+'에게 '+factor+'배로 통했어.',
+         labels[type]+' moves are strong against '+target.join(' and ')+' types. '+move(e)+' was '+factor+' times as effective against '+names[e.j]+'.');
+     }else if(same&&factor>0&&factor<1&&target.length){
+       lesson=text(target.join(' 타입과 ')+' 타입은 '+labels[type]+' 기술을 잘 견뎌. 그래서 '+names[e.j]+'에게 '+move(e)+' 공격이 약하게 통했어.',
+         target.join(' and ')+' types resist '+labels[type]+' moves. '+move(e)+' was less effective against '+names[e.j]+'.');
+     }
+   }
+   if(!lesson){
+     for(const [i,p] of pair.entries()){
+       const enemy=pair[1-i];
+       const type=p.types.find(id=>effect(id,enemy,d)>1);
+       if(!type)continue;
+       const weak=enemy.types.filter(id=>d.chart[type-1][id-1]>1).map(id=>labels[id]);
+       lesson=text(labels[type]+' 기술은 '+weak.join(' 타입과 ')+' 타입에 강해. '+names[1-i]+'의 약점을 기억해 둬!',
+         labels[type]+' moves are strong against '+weak.join(' and ')+' types. Remember that when facing '+names[1-i]+'!');
+       break;
+     }
+   }
+   if(!lesson&&lessonHit?.matchup?.factor===1){
+     const e=lessonHit;
+     lesson=text(move(e)+' 공격은 '+names[e.j]+'에게 보통 세기로 통했어.',move(e)+' had normal effectiveness against '+names[e.j]+'.');
+   }
+   const moments=events.filter(e=>e===hits[0]||e===lessonHit||e===finish).map(e=>({
+     round:e.round,line:e.kind==='indirect'?reason:text(names[e.i]+'의 '+move(e)+'! '+names[e.j]+'의 체력이 '+e.damage+'만큼 줄었어.',names[e.i]+' used '+move(e)+'. '+names[e.j]+' lost '+e.damage+' HP.')
+   }));
+   return {reason,lesson,moments};
+ }
+
+ return {recap,fieldSizes,types,englishTypes,englishStats,total,powerRanks,icons,colors,statNames,norm,index,search,heard,similar,hp,effect,describe,explain,bigHit,impactLesson,typeLesson}
 })();
 if(typeof module!=='undefined')module.exports=Game;else window.Game=Game;

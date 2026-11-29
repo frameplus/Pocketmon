@@ -1,13 +1,13 @@
 'use strict';
 (async function(){
- const $=id=>document.getElementById(id),G=window.Game,{en,lang,t,region,types,stats}=Locale,esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const $=id=>document.getElementById(id),G=window.Game,{en,lang,t,region,types,stats}=Locale,esc=ArenaUI.esc;
  const d=await fetch('/dex.json').then(r=>{if(!r.ok)throw Error();return r.json()}),idx=G.index(d),by=new Map(d.pokemon.map(p=>[p.id,p]));
  const ranks=G.powerRanks(d.pokemon);
  const teamReplay=window.parent!==window&&new URLSearchParams(location.search).has('teamReplay');
  for(const link of document.querySelectorAll('#chooser a[href="/teams.html"]'))link.href='/teams.html?lang='+lang;
  let teamRound=0;
  const tellTeam=kind=>window.parent.postMessage({kind,round:teamRound},location.origin);
- if(en){for(const p of d.pokemon)p.name=p.en;for(const m of Object.values(d.moves))m.name=m.en}
+ if(en){for(const p of d.pokemon){p.ko=p.name;p.name=p.en}for(const m of Object.values(d.moves))m.name=m.en}
  const get=(k,def)=>{try{return JSON.parse(localStorage.getItem('arena.'+k))??def}catch{return def}};
  const put=(k,v)=>{try{localStorage.setItem('arena.'+k,JSON.stringify(v))}catch{}};
  let savedPair;try{savedPair=JSON.parse(sessionStorage.getItem('arena.pair'))}catch{}
@@ -16,9 +16,8 @@
  const savedTrainers=teamReplay?[t('파랑 팀','Blue team'),t('빨강 팀','Red team')]:get('trainers',[]);
  const trainers=[0,1].map(i=>typeof savedTrainers?.[i]==='string'?savedTrainers[i].slice(0,24):'');
  let powerOrder=false;
- const badges=p=>p.types.map(t=>`<span class="badge" data-type-id="${t}" style="--element:${G.colors[t]}"><i aria-hidden="true">${G.icons[t]}</i>${types[t]}</span>`).join('');
+ const {badges,img}=ArenaUI;
  ArenaUI.setGround(get('ground','stadium'));
- const img=(p,extra='')=>`<img src="/art/${p.id}" alt="${esc(p.name)}" ${extra}>`;
  let stadium,worldBoot;
  const elements=createElementalStage($('battlefield'),()=>stadium);
  const combat=createCombat($('battlefield'),()=>stadium,elements);
@@ -53,22 +52,7 @@
   r.onend=()=>{if(generation!==voiceEpoch)return;rec=null;markMic(false);if(failed)return;if(!choices.length){notify(t('다시 누르고 말해 줘.',"Tap again and say a name."));return}const ranked=choices.map(t=>[G.heard(idx,t).length,t]).sort((a,b)=>b[0]-a[0]);notify(t('들은 말 · ',"Heard · ")+ranked[0][1]);ask(ranked[0][1],side)};
   try{notify(t('마이크 연결 중…',"Connecting microphone…"),true);r.start()}catch{rec=null;notify(t('마이크를 시작할 수 없어. 권한을 확인해 줘.',"Could not start the mic. Check permissions."))}
  }
- function card(p,side,interactive=false,slotIndex){
-  const moves=p.moves.map(id=>{
-   const m=d.moves[id],power=m.power?String(m.power):m.category===1?t('변화 기술','Status move'):t('특수 위력','Variable power');
-   return `<div class="move" style="--move-type:${G.colors[m.type]}"><b>${esc(m.name)}</b><small>${G.icons[m.type]} ${types[m.type]} · ${power}</small></div>`;
-  }).join('');
-  const art=interactive?`<button class="art front" aria-label="${esc(p.name)} ${t('상세 보기','card details')}">${img(p)}</button>`:`<div class="art">${img(p)}</div>`;
-  return `<article class="card" style="--t:${G.colors[p.types[0]]};--u:${G.colors[p.types.at(-1)]}"><div class="shell">
-   <div class="cardtop"><small class="serial">${esc(side)} · No.${String(p.dex).padStart(4,'0')}</small>
-   <h2 class="poke-name">${esc(p.name)}</h2><span class="hp">HP <b class="card-hp">${p.battleStats[0]}</b></span></div>
-   ${art}<div class="meta">${badges(p)}${interactive?`<button class="face-toggle" aria-label="${esc(side)} · ${esc(p.name)} · ${t('카드 정보','Card information')}" aria-expanded="false" aria-controls="face-info-${slotIndex}">${t('정보','Info')}</button>`:''}</div>
-   <div class="card-info" ${interactive?`id="face-info-${slotIndex}"`:''}>${interactive?`<small class="face-serial">${esc(side)} · No.${String(p.dex).padStart(4,'0')}</small>`:''}<p class="ability"><span>${t('특성','Ability')}</span> <b>${esc(en?p.ability.en:p.ability.ko)}</b></p>
-   <h3 class="move-title">${t('Lv.50 능력치','Lv.50 stats')}</h3>
-   <div class="stats">${p.battleStats.map((v,i)=>`<span>${stats[i]}<b>${v}</b></span>`).join('')}</div>
-   <h3 class="move-title">${t('기술 · 위력','Moves · Power')}</h3><div class="moves">${moves}</div>
-   ${interactive?'':`<p class="origin"><span class="region-tag">${esc(region(p.region))}</span> · <span class="height-tag">${t('도감 키','Height')} ${p.heightDm/10} m</span></p>`}</div></div></article>`;
- }
+ const card=(p,side,interactive,slotIndex)=>ArenaUI.card(d,p,side,interactive,slotIndex);
  let dexSide=null;
  function choose(i,p){if($('modal').open)$('modal').close();pair[i]=p;focus=p.id;target=i;refresh()}
  function sideName(i){return i?t('상대 카드','Opponent’s card'):t('내 카드','My card')}
@@ -76,7 +60,7 @@
   const p=pair[i],el=$('slot'+i),label=sideName(i);
   el.innerHTML=card(p,trainers[i].trim()||label,true,i)+`
    <div class="inline-pick"><div class="find-row">
-    <input class="pick-query" type="search" autocomplete="off" aria-label="${label} ${t('검색','search')}" placeholder="${t('검색','Search')}">
+    <input class="pick-query" type="search" autocomplete="off" aria-label="${label} ${t('검색','search')}" title="${t('한글 또는 영어로 검색','Search in Korean or English')}" placeholder="${t('검색','Search')}">
     <button class="slotmic" aria-label="${label} ${t('이름 말하기','voice search')}" aria-pressed="false">🎙</button>
    </div><div class="suggest" hidden></div><button class="draw" aria-label="${label} ${t('랜덤 뽑기','random draw')}">↻ <span class="draw-full">${t('랜덤 뽑기','Random card')}</span><span class="draw-short">${t('랜덤','Draw')}</span></button></div>`;
   const q=el.querySelector('.pick-query'),list=el.querySelector('.suggest');
@@ -91,10 +75,11 @@
   q.oninput=()=>{
    questionEpoch++;list.hidden=!q.value.trim();
    const matches=list.hidden?[]:G.search(idx,q.value);
-   list.innerHTML=matches.map(f=>`<button data-id="${f.id}">${img(f)}<span><b>${esc(f.name)}</b><small>${f.types.map(n=>types[n]).join(' · ')}</small></span></button>`).join('');
+   list.innerHTML=matches.map(f=>`<button data-id="${f.id}">${img(f)}<span><b>${esc(f.name)}</b><small>${esc(en?f.ko:f.en)} · ${f.types.map(n=>types[n]).join(' · ')}</small></span></button>`).join('');
    if(!list.hidden&&!matches.length)list.textContent=t('다른 이름을 써 봐.','Try another name.');
   };
-  q.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click();if(e.key==='ArrowDown'){e.preventDefault();list.querySelector('button')?.focus()}if(e.key==='Escape')list.hidden=true};
+  q.oncompositionend=q.oninput;
+  q.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')list.querySelector('button')?.click();if(e.key==='ArrowDown'){e.preventDefault();list.querySelector('button')?.focus()}if(e.key==='Escape')list.hidden=true};
   el.querySelector('.inline-pick').onfocusout=e=>{if(!e.currentTarget.contains(e.relatedTarget))list.hidden=true};
   list.onclick=e=>{const b=e.target.closest('[data-id]');if(b){unlockSound();choose(i,by.get(+b.dataset.id));say(pair[i].name+'!')}};
   el.querySelector('.draw').onclick=()=>drawCards(i);
@@ -241,7 +226,7 @@
   const last=events.at(-1);if(last)updateHP(last.hp,last.max);
   elements.land();stadium?.finish(result.winner);
   ArenaUI.progress(0,true);
-  const w=result.winner,why=roundReason(result);
+  const w=result.winner,recap=G.recap(result,pair,d,en);
   if(!teamReplay){history=[{ids:pair.map(p=>p.id),w,time:Date.now(),round:last?.round},...history].slice(0,24);put('history',history)}
   const banner=$('celebration');
   banner.dataset.side=w<0?'tie':String(w);
@@ -253,10 +238,10 @@
   await playback.wait(2100);if(id!==epoch)return;
   if(teamReplay){busy=false;narrator.stop();tellTeam('team-round-end');return}
   const v=pair[w],title=v?v.name+t(' 승리!',' wins!'):t('무승부!','A tie!');
-  const reading=(!en&&v?v.name+'의 승리야!':title)+' '+why;
+  const reading=(!en&&v?v.name+'의 승리야!':title)+' '+[recap.reason,recap.lesson].filter(Boolean).join(' ');
   const koHit=w>=0&&events.findLast(e=>e.kind==='move'&&e.i===w&&e.damage>0&&e.hp[1-w]===0);
   const finishLine=koHit?t(`${koHit.round}턴 · ${d.moves[koHit.move].name} · ${pair[1-w].name}의 체력 ${koHit.damage} → 0`,`Turn ${koHit.round} · ${d.moves[koHit.move].name} · ${pair[1-w].name}’s HP ${koHit.damage} → 0`):'';
-  $('result').innerHTML=`<article class="battle-recap"><div class="winner-art" style="--t:${G.colors[(v||pair[0]).types[0]]}">${v?img(v):pair.map(p=>img(p)).join('')}</div><h2 tabindex="-1">${esc(title)}</h2><p>${esc(why)}</p>${finishLine?`<small class="finish-line">${esc(finishLine)}</small>`:''}<button type="button" id="read-result"></button><small id="read-status" role="status"></small></article>
+  $('result').innerHTML=`<article class="battle-recap"><div class="winner-art" style="--t:${G.colors[(v||pair[0]).types[0]]}">${v?img(v):pair.map(p=>img(p)).join('')}</div><h2 tabindex="-1">${esc(title)}</h2><div class="recap-copy"><h3>${t('어떻게 끝났을까?','How did it end?')}</h3><p>${esc(recap.reason)}</p>${recap.lesson?`<h3>${t('속성 이야기','Type tip')}</h3><p>${esc(recap.lesson)}</p>`: ''}${recap.moments.length?`<details><summary>${t('대결 장면 다시 읽기','Read the key plays')}</summary><ol>${recap.moments.map(e=>'<li><b>'+t(e.round+'턴','Turn '+e.round)+'</b> '+esc(e.line)+'</li>').join('')}</ol></details>`: ''}</div>${finishLine?`<small class="finish-line">${esc(finishLine)}</small>`:''}<button type="button" id="read-result"></button><small id="read-status" role="status"></small></article>
   <div class="result-actions"><button id="rematch" class="mainbtn">RETRY</button><button id="different">HOME</button></div>`;
   phase('result');$('result').querySelector('h2').focus({preventScroll:true});
   $('rematch').onclick=battle;$('different').onclick=goHome;
@@ -267,29 +252,6 @@
     unlockSound();say(reading,true);
   };
   busy=false;$('start').disabled=false;say(reading,true)
- }
- function roundReason(result){
-  const {winner:w,events}=result;
-  if(w<0)return result.capped?t('두 친구가 100턴 동안 버텼어.','Both friends lasted all 100 turns.'):t('두 친구가 같은 턴에 대결을 마쳤어.','Both friends finished on the same turn.');
-  const hits=events.filter(e=>e.kind==='move'&&e.i===w&&e.damage>0);
-  const guard=events.find(e=>e.i!==w&&e.reason==='ability: Wonder Guard'&&e.effect==='immune');
-  if(guard)return t(`불가사의부적은 약점을 찌르는 기술만 통하게 해. 상대의 ${types[guard.matchup?.type||d.moves[guard.move].type]} 기술 ${d.moves[guard.move].name}도 막아서 체력을 지켰어.`,`Wonder Guard only lets super-effective moves through. It blocked the ${types[guard.matchup?.type||d.moves[guard.move].type]} move ${d.moves[guard.move].name}, preserving HP.`);
-  const last=events.at(-1);
-  if(last?.kind==='indirect'&&last.i===1-w&&last.hp[1-w]===0){
-   return G.explain(result,pair,d,lang)[1];
-  }
-  const withType=(e,line)=>[line,G.typeLesson(e,pair,d,en)].filter(Boolean).join(' ');
-  const strong=hits.find(e=>e.effect==='strong'&&e.matchup?.factor>1);
-  if(strong){
-   return withType(strong,t(`${d.moves[strong.move].name}!`,`${pair[w].name} used ${d.moves[strong.move].name}!`))
-  }
-  const critical=hits.find(e=>e.crit);
-  if(critical)return withType(critical,t(`${d.moves[critical.move].name} 공격이 급소에 맞았어!`,`${d.moves[critical.move].name} landed a powerful critical hit!`));
-  const best=hits.reduce((best,e)=>!best||best.damage<e.damage?e:best,null);
-  if(best){const m=d.moves[best.move],count=hits.filter(e=>e.move===best.move).length;
-   return withType(best,count>1?t(`${m.name} 공격을 ${count}번이나 맞혔어!`,`${m.name} landed ${count} times!`):t(`${m.name}! 이 한 방에 상대 체력이 가장 많이 줄었어.`,`On turn ${best.round}, ${m.name} took away ${best.damage} HP.`))}
-  if(last?.kind==='indirect')return t(`마지막 턴에 전투 효과로 ${pair[last.i].name}의 체력이 줄었어.`,`A battle effect took away ${pair[last.i].name}’s HP on the last turn.`);
-  return t(`${pair[w].name} 쪽이 마지막 차례까지 버텼어.`,`${pair[w].name} held on through the last turn.`);
  }
  function drawCards(side){
   const oldSpecies=new Set(pair.map(p=>p.dex));

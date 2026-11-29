@@ -164,3 +164,18 @@ test('buddy reads level-50 speed from the selected cards in both languages',asyn
   assert.equal(result.intent,'speed');assert.match(result.reply,/110/);assert.match(result.reply,/120/);
  }
 });
+
+test('result explains the move that landed, combined types and recoil in child-friendly language',()=>{
+ const pair=[by.get(9),by.get(6)],hit={kind:'move',i:0,j:1,move:56,damage:45,round:1,hp:[100,65],effect:'strong',matchup:{type:11,defender:[10,3],factor:2}};
+ const recoil={kind:'indirect',i:1,j:0,damage:10,round:2,hp:[5,0],reason:'Recoil'};
+ const tackle={kind:'move',i:1,j:0,move:38,damage:95,round:2,hp:[5,10]};
+ const summary=G.recap({winner:0,events:[hit,tackle,recoil]},pair,d);
+ assert.match(summary.reason,/이판사판태클.*자기 몸도 다쳐/);
+ assert.match(summary.lesson,/물 기술은 불꽃 타입에 강해.*리자몽에게 2배/);
+ assert.deepEqual(summary.moments.map(e=>e.round),[1,2]);
+ const neutral={...hit,matchup:{type:11,defender:[10,16],factor:1},effect:'',hp:[15,0]};
+ const mega=[pair[0],by.get(10034)];
+ const even=G.recap({winner:0,events:[neutral]},mega,d);
+ assert.doesNotMatch(even.lesson,/물 기술은 불꽃 타입에 강해|2배/);
+ assert.match(G.recap({winner:-1,capped:true,events:[]},pair,d).reason,/마지막 차례까지/);
+});
