@@ -1,6 +1,14 @@
 'use strict';
 (async function(){
  const {t,en,lang}=Locale,$=id=>document.getElementById(id);
+ let readingButton;
+ const narrator=createNarrator(lang,state=>{
+  if(!readingButton)return;
+  const active=state==='playing'||state==='loading';
+  readingButton.setAttribute('aria-pressed',String(active));
+  readingButton.textContent=active?t('읽기 멈추기','Stop reading'):t('해설 듣기','Hear recap');
+  if(state==='error')status(t('소리를 다시 재생해 줘.','Tap to play the audio again.'));
+ });
  const views=['setup','waiting','watch','result'];
  const show=view=>views.forEach(id=>$(id).hidden=id!==view);
  const status=text=>{$('notice').textContent=text};
@@ -78,7 +86,39 @@
   }else if(names[0])head.firstChild.textContent=names[0];
   block.append(grid);return block;
  }
+ let previewRound=0;
+ const preview=$('team-preview').attachShadow({mode:'open'});
+ for(const sheet of ['/style.css','/arena.css']){
+  const link=el('link');link.rel='stylesheet';link.href=sheet;preview.append(link);
+ }
+ const board=el('div');board.id='chooser';preview.append(board);
+ function renderPreview(){
+  const practice=mode==='practice';
+  $('round-tabs').replaceChildren(...teams[0].map((_,i)=>{
+   const button=el('button',t((i+1)+'차전','Round '+(i+1)));
+   button.setAttribute('aria-pressed',String(previewRound===i));
+   button.onclick=()=>{previewRound=i;renderPreview()};return button;
+  }));
+  const pair=teams.map(team=>by.get(team[previewRound]));
+  const slots=pair.map((p,i)=>{
+   if(i===1&&!practice)return '<div id="slot1" class="unknown">'+t('친구가 고르는 중','Friend’s pick')+'</div>';
+   return '<div id="slot'+i+'">'+ArenaUI.card(d,p,i?t('상대 카드','Opponent’s card'):t('내 카드','My card'),true,i)+'</div>';
+  });
+  board.innerHTML='<div class="match-hero"><div class="match-label"><b>PLAYER</b><small>3:3</small><b>RIVAL</b></div><div class="pair">'+slots[0]+'<strong class="vs" aria-hidden="true">VS</strong>'+slots[1]+'</div></div>'+
+   (practice?'<div class="compare-sheet">'+ArenaUI.comparison(pair,d,ArenaUI.esc)+'</div>':'');
+  board.querySelectorAll('.front').forEach((button,i)=>{
+   button.setAttribute('aria-label',t('검색 · ','Search · ')+name(pair[i].id));
+   button.onclick=()=>pick(i,previewRound);
+  });
+  for(const toggle of board.querySelectorAll('.face-toggle'))toggle.onclick=()=>{
+   const open=toggle.getAttribute('aria-expanded')!=='true';
+   toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?t('그림','Art'):t('정보','Info');
+   toggle.closest('.shell').querySelector('.card-info').tabIndex=open?0:-1;
+  };
+ }
+
  function renderSetup(){
+  renderPreview();
   show('setup');$('lineups').replaceChildren(roster(teams[0],0,true));
   if(mode==='practice')$('lineups').append(roster(teams[1],1,true));
   $('practice').parentElement.hidden=mode==='join';
@@ -88,11 +128,11 @@
  function choices(){
   const [s,i]=editing,matches=Game.search(idx,$('query').value,16);
   $('choices').replaceChildren(...matches.map(p=>{
-   const button=el('button');button.append(art(p.id),el('b',name(p.id)),el('small',p.types.map(id=>Locale.types[id]).join(' · ')));
+   const button=el('button');button.append(art(p.id),el('b',name(p.id)),el('small',(en?p.name:p.en)+' · '+p.types.map(id=>Locale.types[id]).join(' · ')));
    button.onclick=()=>{
     const other=teams[s].findIndex(id=>by.get(id).dex===p.dex);
     if(other>=0&&other!==i)teams[s][other]=teams[s][i];
-    teams[s][i]=p.id;$('picker').close();renderSetup();
+    teams[s][i]=p.id;previewRound=i;$('picker').close();renderSetup();
    };return button;
   }));
   if(!matches.length)$('choices').textContent=t('이름이나 도감 번호를 다시 입력해 줘.','Try a different name or Pokédex number.');
@@ -156,7 +196,8 @@
  $('picker').addEventListener('close',stopListening);
  window.addEventListener('pagehide',stopListening);
  $('query').oninput=()=>{stopListening();choices()};
- $('query').onkeydown=e=>{if(e.key==='Enter')$('choices').querySelector('button')?.click()};
+ $('query').oncompositionend=choices;
+ $('query').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')$('choices').querySelector('button')?.click()};
  $('practice').onclick=()=>{mode='practice';status('');renderSetup()};
  $('friends').onclick=()=>{mode='friends';status('');renderSetup()};
  function waitForFriend(){
@@ -209,8 +250,8 @@
   frame.contentWindow.postMessage({kind:'team-round',round,names,...current},location.origin);
  }
  function watch(value,seat){
-  clearTimeout(poll);pollVersion++;match=value;side=seat;round=0;status('');show('watch');
-  frame=el('iframe');frame.title=t('3:3 배틀 필드','Team battle arena');
+  narrator.stop();readingButton=null;clearTimeout(poll);pollVersion++;match=value;side=seat;round=0;status('');show('watch');
+  $('live-score').textContent='';frame=el('iframe');frame.title=t('3:3 배틀 필드','Team battle arena');
   frame.src='/?teamReplay=1&lang='+lang+'#battle';$('round-title').textContent=t('배틀 필드 준비 중…','Opening the arena…');
   $('stage').replaceChildren(frame);window.scrollTo(0,0);
  }
@@ -228,14 +269,28 @@
    return team;
   }));
   $('score').replaceChildren(el('span',teamName(side)),el('strong',match.score[side]+' : '+match.score[1-side]),el('span',teamName(1-side)));
+  $('team-summary').textContent=w<0?t('두 팀이 이긴 경기 수가 같아.','Both teams won the same number of rounds.'):t(teamName(w)+'의 승리야! 세 경기 중 '+['영','한','두','세'][match.score[w]]+' 경기를 이겼어.',teamName(w)+' won '+match.score[w]+' of the three rounds!');
   $('rounds').replaceChildren(...match.rounds.map(({ids,result:r},i)=>{
    const row=el('div');row.className='duel';
    const who=r.winner<0?t('무승부','Tie'):name(ids[r.winner])+t(' 승리',' wins');
    row.dataset.winner=r.winner;
    const header=el('div');header.className='duel-top';
    header.append(el('small',t((i+1)+'차전','Round '+(i+1))),el('strong',ids.map(name).join(' vs ')),el('b',who));row.append(header);
-   const explanation=Game.explain(r,ids.map(id=>by.get(id)),d,lang)[0];
-   const details=el('details');details.append(el('summary',t('경기 해설','Battle recap')),el('p',explanation));row.append(details);return row;
+   const recap=Game.recap(r,ids.map(id=>by.get(id)),d,en);
+   row.append(el('p',recap.reason));
+   if(recap.lesson){
+    const tip=el('p',recap.lesson);tip.className='type-tip';row.append(tip);
+   }
+   const read=el('button',t('해설 듣기','Hear recap'));read.setAttribute('aria-pressed','false');
+   read.onclick=()=>{
+    const stop=read===readingButton&&read.getAttribute('aria-pressed')==='true';
+    narrator.stop();if(stop)return;
+    if(localStorage.getItem('arena.mute')==='true'){status(t('부모 설정에서 음성 읽기를 켜 줘.','Turn on speech in parent settings.'));return}
+    readingButton=read;narrator.unlock();
+    const title=r.winner<0?t('무승부야!', 'A tie!'):name(ids[r.winner])+t('의 승리야!', ' wins!');
+    narrator.speak([title,recap.reason,recap.lesson].filter(Boolean).join(' '),true);
+   };
+   row.append(read);return row;
   }));window.scrollTo(0,0);
   updateVote();
   if(room)pollResult();

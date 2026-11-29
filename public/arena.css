@@ -1,5 +1,5 @@
 /* Card Arena mobile board. The live cards and the renderer share these team colors. */
-:root{
+:root,:host{
  --ink:#13203f;--blue:#2a5db0;--red:#d62828;--muted:#5a6580;--line:#dde2ec;--tint:#f2f4f9;--nav:80px;
  --split:linear-gradient(112deg,var(--blue) 0 50%,var(--red) 50% 100%);
  --dots:radial-gradient(#ffffff29 1.4px,transparent 1.6px);
@@ -274,3 +274,12 @@ dialog{border:0;border-radius:23px;color:var(--ink);padding:20px}.grounds{border
  .hud .trainer-tag{grid-row:1}
  [data-ground=stadium]{--sky-art:radial-gradient(circle at 20% 25%,#ffffffbd 0 1.7px,transparent 2px),radial-gradient(circle at 42% 73%,#f19292 0 2px,transparent 2.4px),radial-gradient(circle at 80% 46%,#8fb4f5 0 2px,transparent 2.6px);--sky-size:16px 13px}
 }
+
+:host{display:block}
+:host #chooser{padding-inline:0}
+:host .unknown{align-self:stretch;display:grid;place-items:center;border:2px dashed #fff9;border-radius:18px;color:white;font-weight:700}
+:host #chooser:has(.unknown){grid-template-columns:1fr}
+.battle-recap .recap-copy{margin:14px auto;text-align:start;max-width:38rem;color:var(--ink)}
+.recap-copy h3{margin:14px 0 4px;font:700 1rem/1.35 Pretendard,sans-serif;color:var(--blue)}
+.battle-recap .recap-copy p{margin:0;font:600 1.08rem/1.55 Pretendard,sans-serif;word-break:keep-all}
+.recap-copy details{margin-top:14px;font-size:.94rem}.recap-copy summary{cursor:pointer}.recap-copy ol{padding-inline-start:1.4em}.recap-copy li+li{margin-top:6px}

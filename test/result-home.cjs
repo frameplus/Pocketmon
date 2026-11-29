@@ -15,8 +15,8 @@ module.exports=async function testResultHome(browser,url){
     await button.click();await page.locator('#skip').click();await result.waitFor({state:'visible'});
    };
    await finish(page.locator('#start'));
-   const reason=await result.locator('p').innerText();
-   assert.match(reason,lang==='ko'?/10만볼트.*전기.*리자몽.*비행.*2배/:/Thunderbolt.*Charizard.*Flying.*Electric.*2 times/);
+   const reason=await result.locator('.recap-copy').innerText();
+   assert.match(reason,lang==='ko'?/10만볼트[\s\S]*전기 기술은 비행 타입에 강해[\s\S]*리자몽.*2배/:/Thunderbolt[\s\S]*Electric moves are strong against Flying[\s\S]*2 times.*Charizard/);
    assert.match(await result.locator('.finish-line').innerText(),/58 → 0/);
    await finish(result.getByRole('button',{name:'RETRY',exact:true}));
    await result.getByRole('button',{name:'HOME',exact:true}).click();await home();
