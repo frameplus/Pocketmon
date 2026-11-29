@@ -104,7 +104,7 @@
    if(i===1&&!practice)return '<div id="slot1" class="unknown">'+t('친구가 고르는 중','Friend’s pick')+'</div>';
    return '<div id="slot'+i+'">'+ArenaUI.card(d,p,i?t('상대 카드','Opponent’s card'):t('내 카드','My card'),true,i)+'</div>';
   });
-  board.innerHTML='<div class="match-hero"><div class="match-label"><b>PLAYER</b><small>3:3</small><b>RIVAL</b></div><div class="pair">'+slots[0]+'<strong class="vs" aria-hidden="true">VS</strong>'+slots[1]+'</div></div>'+
+  board.innerHTML='<div class="match-hero"><div class="match-label"><b>PLAYER</b><span>3:3</span><b>RIVAL</b></div><div class="pair">'+slots[0]+'<strong class="vs" aria-hidden="true">VS</strong>'+slots[1]+'</div></div>'+
    (practice?'<div class="compare-sheet">'+ArenaUI.comparison(pair,d,ArenaUI.esc)+'</div>':'');
   board.querySelectorAll('.front').forEach((button,i)=>{
    button.setAttribute('aria-label',t('검색 · ','Search · ')+name(pair[i].id));
