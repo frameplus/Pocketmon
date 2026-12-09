@@ -9,6 +9,7 @@
       target.hash = url.hash || '#battle';
       link.href = target.href;
     }
+    entry.querySelector('nav').inert = false;
     return;
   }
 
