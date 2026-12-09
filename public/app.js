@@ -2,6 +2,8 @@
 (async function(){
  const $=id=>document.getElementById(id),G=window.Game,{en,lang,t,region,types,stats}=Locale,esc=ArenaUI.esc;
  const d=await fetch('/dex.json').then(r=>{if(!r.ok)throw Error();return r.json()}),idx=G.index(d),by=new Map(d.pokemon.map(p=>[p.id,p]));
+ const homeURL='/?lang='+lang;
+ document.querySelector('header .brand').href=homeURL;
  const ranks=G.powerRanks(d.pokemon);
  const teamReplay=window.parent!==window&&new URLSearchParams(location.search).has('teamReplay');
  for(const link of document.querySelectorAll('#chooser a[href="/teams.html"]'))link.href='/teams.html?lang='+lang;
@@ -244,7 +246,7 @@
   $('result').innerHTML=`<article class="battle-recap"><div class="winner-art" style="--t:${G.colors[(v||pair[0]).types[0]]}">${v?img(v):pair.map(p=>img(p)).join('')}</div><h2 tabindex="-1">${esc(title)}</h2><div class="recap-copy"><h3>${t('어떻게 끝났을까?','How did it end?')}</h3><p>${esc(recap.reason)}</p>${recap.lesson?`<h3>${t('속성 이야기','Type tip')}</h3><p>${esc(recap.lesson)}</p>`: ''}${recap.moments.length?`<details><summary>${t('대결 장면 다시 읽기','Read the key plays')}</summary><ol>${recap.moments.map(e=>'<li><b>'+t(e.round+'턴','Turn '+e.round)+'</b> '+esc(e.line)+'</li>').join('')}</ol></details>`: ''}</div>${finishLine?`<small class="finish-line">${esc(finishLine)}</small>`:''}<button type="button" id="read-result"></button><small id="read-status" role="status"></small></article>
   <div class="result-actions"><button id="rematch" class="mainbtn">RETRY</button><button id="different">HOME</button></div>`;
   phase('result');$('result').querySelector('h2').focus({preventScroll:true});
-  $('rematch').onclick=battle;$('different').onclick=goHome;
+  $('rematch').onclick=battle;$('different').onclick=()=>location.assign(homeURL);
   narrator.stop();
   $('read-result').onclick=()=>{
     if(mute){notify(t('부모 설정에서 음성 읽기를 켜 주세요.','Turn speech on in parent settings.'));return}

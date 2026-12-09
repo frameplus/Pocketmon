@@ -7,7 +7,7 @@ module.exports=async function testBilingualBattle(browser,url){
   page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.addInitScript(()=>localStorage.setItem('arena.mute','true'));
-   await page.goto(url+'/?lang='+lang+'#battle');
+   await page.goto(url+'/index.html?lang='+lang+'#battle');
    for(const [slot,query,ko,en] of [[0,'blASToise','거북왕','Blastoise'],[1,'리자몽','리자몽','Charizard']]){
     const side=page.locator('#slot'+slot),input=side.locator('input');
     await input.fill(query);

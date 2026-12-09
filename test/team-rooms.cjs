@@ -11,7 +11,7 @@ module.exports=async function teamRooms(browser,url){
    Object.defineProperty(navigator,'share',{configurable:true,value:async payload=>{window.sharedInvite=payload}});
    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
   });
-  await a.goto(url);await a.locator('.team-entry').click();
+  await a.goto(url+'/index.html');await a.locator('.team-entry').click();
   await a.locator('#friends').click();await a.locator('.member').first().click();
   await a.locator('#query').fill('이브이');await a.locator('#choices button').first().click();
   await a.getByLabel('팀 이름',{exact:true}).fill('번개탐험대');

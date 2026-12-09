@@ -7,7 +7,7 @@ module.exports=async function testTransitions(browser,url){
   let attempts=0;
   await page.route('**/models/25.glb',route=>++attempts===1
    ?route.fulfill({status:503,body:'temporarily unavailable'}):route.continue());
-  await page.goto(url);
+  await page.goto(url+'/index.html');
 
   await page.waitForFunction(()=>document.querySelector('#battlefield').dataset.mesh1==='6');
   await page.locator('#start').click();

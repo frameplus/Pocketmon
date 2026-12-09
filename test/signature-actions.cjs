@@ -9,7 +9,7 @@ module.exports=async function signatureActions(browser,url){
    return {i,j,kind:'move',move,round:1+Math.floor(n/2),damage,max:initial,hp:hp.slice(),effect:n===1?'immune':'',finisher:n<2};
   });
   await page.route('**/api/battle/68/448',r=>r.fulfill({json:{initial,events,winner:1}}));
-  await page.goto(url);
+  await page.goto(url+'/index.html');
   await page.waitForFunction(()=>document.querySelector('#battlefield')?.dataset.mesh0==='68'&&document.querySelector('#battlefield')?.dataset.mesh1==='448');
   await page.evaluate(async()=>{
    const {Scene}=await import('three'),original=Scene.prototype.onAfterRender;

@@ -7,7 +7,7 @@ module.exports=async function elementalFighters(browser,url){
   const strike=(i,hp,round=1,damage=20)=>({i,j:1-i,kind:'move',move:33,hit:true,round,damage,hp,max:[153,154],effect:'',matchup:{type:1,factor:1,defender:i?[10,3]:[11]}});
   await page.route('**/api/battle/6/9',r=>r.fulfill({json:{winner:0,initial:[153,154],events:[strike(1,[133,154]),strike(0,[133,134]),strike(1,[113,134],2),strike(0,[113,0],2,134)]}}));
   await page.route('**/stadium.js',r=>r.abort());
-  await page.goto(url);
+  await page.goto(url+'/index.html');
   const fx=page.locator('.element-fx');
   await page.locator('#start').click();assert.ok(await fx.isHidden());
   await fx.waitFor();

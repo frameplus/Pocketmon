@@ -1,14 +1,47 @@
-#henry-intro {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  background: #102444;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
+body.welcome {
+  margin:0;
+  color:white;
+  background:#2877a5 url("/arena-terrace.webp") center / cover no-repeat;
+  font-family:"Arial Rounded MT Bold",system-ui,sans-serif;
 }
-#henry-intro img { width: 100%; height: 100%; object-fit: contain; }
+.entry {
+  box-sizing:border-box; min-height:100vh; min-height:100svh;
+  padding: max(28px,env(safe-area-inset-top)) 20px max(32px,env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; background:linear-gradient(180deg,#1047730a,#102d5308 32%,#13385340 68%,#08223650);
+}
+.entry h1 {
+  margin:0; color:#ffdc46; font:1000 clamp(82px,min(15vw,22vh),184px)/.83 "Arial Black",system-ui,sans-serif;
+  letter-spacing:-.06em; transform:rotate(-4deg);
+  -webkit-text-stroke:clamp(6px,.85vw,13px) #122c5a; paint-order:stroke fill;
+  filter:drop-shadow(0 5px 0 #123055) drop-shadow(0 2px 0 white) drop-shadow(0 7px 8px #0d31536b);
+}
+.entry h1 span,.entry h1 strong {display:block;font-weight:inherit}
+.entry h1 span {color:white;font-size:.62em;letter-spacing:.015em;margin-bottom:.04em}
+.invitation {
+  margin:clamp(25px,5vh,54px) 0 clamp(18px,3.5vh,34px);
+  padding:14px 26px; border-radius:18px; color:#11294a; background:#fff9e7f5;
+  box-shadow:0 3px 0 #b0895780,0 6px 24px #122b3e33;
+}
+.invitation p {margin:0;text-wrap:balance;font:650 clamp(16px,2.2vw,25px)/1.32 Georgia,serif}
+.invitation .signature {margin-top:5px;font:italic 500 clamp(15px,1.7vw,20px)/1.2 Georgia,serif}
+.entry nav {display:flex;gap:clamp(10px,2vw,20px);width:min(100%,490px)}
+.entry nav a {
+  flex:1; text-decoration:none; font-weight:900; letter-spacing:.03em;
+  color:white; padding:12px 4px; font-size:clamp(24px,3vw,34px); line-height:1;
+  border:3px solid #fff9e6;border-radius:18px;
+  background:linear-gradient(#e84739,#b41e24);box-shadow:0 5px 0 #7c212a,0 9px 16px #13283e66;
+}
+.entry nav a:nth-child(2) {background:linear-gradient(#277fe5,#194dac);box-shadow:0 5px 0 #173770,0 9px 16px #13283e66}
+.entry nav a span {display:block;font-size:.44em;letter-spacing:.13em;margin-bottom:5px}
+.entry nav a:focus-visible {outline:4px solid #ffdf56;outline-offset:4px}
+.entry nav a:active {transform:translateY(3px)}
+#player-cover {
+  position:fixed;inset:0;z-index:99999;width:100%;height:100%;max-width:none;max-height:none;
+  box-sizing:border-box;margin:0;padding:0;border:0;background:#102444;overflow:hidden;
+}
+#player-cover::backdrop {background:#102444}
+#player-cover button {position:relative;display:block;width:100%;height:100%;border:0;padding:0;background:transparent;cursor:pointer}
+#player-cover img {width:100%;height:100%;object-fit:contain;display:block}
+#player-cover::before {content:"";position:absolute;inset:-30px;background:var(--cover) center / cover;filter:blur(22px) brightness(.43)}
+@media (max-height:430px) { .entry{padding-block:14px}.entry h1{font-size:68px}.invitation{margin:12px 0;padding:6px 20px}.entry nav a{padding:5px;font-size:22px} }

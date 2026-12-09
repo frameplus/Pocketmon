@@ -15,7 +15,7 @@ if(process.env.FRIEND_BINARY&&process.env.FRIEND_MODEL){
 const server=http.createServer(async(req,res)=>{
  const send=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body))};
  try{
-  const p=new URL(req.url,'http://localhost').pathname;
+  const url=new URL(req.url,'http://localhost'),p=url.pathname;
   if(p==='/api/team-battle'||p.startsWith('/api/team-rooms/'))return await teamBattles(req,res,p,send);
   if(p==='/api/narration')return await require('./narration.js')(req,res);
   const match=/^\/api\/(forecast|battle)\/(\d+)\/(\d+)$/.exec(p);
@@ -54,7 +54,7 @@ const server=http.createServer(async(req,res)=>{
   if(modelRoute){try{modelFile=await require('./models').locate(Number(modelRoute[1]))}catch{return send(503,{error:'model unavailable'})}
    if(!modelFile)return send(404,{error:'no model for this form'});
   }
-  const art=p.match(/^\/art\/(\d+)$/),index=p==='/'||p==='/index.html',file=modelFile||(index?path.join(__dirname,'index.html'):path.join(pub,art?'art/'+Number(art[1])+'.png':p.slice(1)));
+  const art=p.match(/^\/art\/(\d+)$/),index=p==='/index.html'||(p==='/'&&url.searchParams.has('teamReplay')),file=modelFile||(index?path.join(__dirname,'index.html'):path.join(pub,p==='/'?'home.html':art?'art/'+Number(art[1])+'.png':p.slice(1)));
   if(!modelFile&&!index&&!file.startsWith(pub+path.sep))return send(404,{error:'unknown'});
   const stat=await fs.promises.stat(file);if(!stat.isFile())return send(404,{error:'unknown'});
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'text/plain','Content-Length':stat.size,'Cache-Control':modelRoute||art||p.startsWith('/fighters/')||p.startsWith('/thumbs/')?'public,max-age=604800':'no-cache','X-Content-Type-Options':'nosniff','Permissions-Policy':'camera=(), microphone=(self)'});

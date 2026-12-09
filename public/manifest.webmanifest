@@ -1,6 +1,6 @@
 {
-  "name": "Henry’s Pokémon Game",
-  "short_name": "Henry’s Game",
+  "name": "Card Arena",
+  "short_name": "Card Arena",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#102444",
