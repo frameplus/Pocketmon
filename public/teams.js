@@ -252,7 +252,7 @@
  function watch(value,seat){
   narrator.stop();readingButton=null;clearTimeout(poll);pollVersion++;match=value;side=seat;round=0;status('');show('watch');
   $('live-score').textContent='';frame=el('iframe');frame.title=t('3:3 배틀 필드','Team battle arena');
-  frame.src='/?teamReplay=1&lang='+lang+'#battle';$('round-title').textContent=t('배틀 필드 준비 중…','Opening the arena…');
+  frame.src='/index.html?teamReplay=1&lang='+lang+'#battle';$('round-title').textContent=t('배틀 필드 준비 중…','Opening the arena…');
   $('stage').replaceChildren(frame);window.scrollTo(0,0);
  }
  function result(){

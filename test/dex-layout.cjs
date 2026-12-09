@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 module.exports=async function testDexLayout(browser,url){
  const page=await browser.newPage({viewport:{width:1440,height:960}});
  try{
-  await page.goto(url);
+  await page.goto(url+'/index.html');
   await page.locator('#start').waitFor();
   await page.evaluate(()=>document.fonts.ready);
   const measure=()=>page.evaluate(()=>{

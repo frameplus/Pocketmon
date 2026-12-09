@@ -8,9 +8,13 @@ module.exports=async function testResultHome(browser,url){
    const hit={kind:'move',i:0,j:1,move:85,round:2,damage:58,hp:[12,0],max:[110,153],effect:'strong',matchup:{type:13,defender:[10,3],factor:2}};
    let battles=0;
    await page.route('**/api/battle/25/6',route=>{battles++;return route.fulfill({json:{winner:0,initial:[110,153],events:[hit]}})});
-   await page.goto(url+'/?lang='+lang+'#battle');
+   await page.goto(url+'/index.html?lang='+lang+'#battle');
    const result=page.locator('#result'),brand=page.locator('header .brand');
-   const home=()=>page.locator('#chooser').waitFor({state:'visible'});
+   const home=async()=>{
+    await page.getByRole('link',{name:'PLAY AS HENRY'}).click();
+    await page.getByRole('button',{name:'Continue to the arena'}).click();
+    await page.locator('#chooser').waitFor({state:'visible'});
+   };
    const finish=async button=>{
     await button.click();await page.locator('#skip').click();await result.waitFor({state:'visible'});
    };

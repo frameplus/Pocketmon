@@ -16,7 +16,7 @@ module.exports=async function testStadium(browser,url){
     }
    };
   });
-  await page.goto(url);const field=page.locator('#battlefield');
+  await page.goto(url+'/index.html');const field=page.locator('#battlefield');
   await page.waitForFunction(()=>{const f=document.querySelector('#battlefield');return f?.dataset.mesh0==='25'&&f.dataset.mesh1==='6'},{},{timeout:40000});
 
   await page.evaluate(async()=>{

@@ -3,7 +3,7 @@ module.exports=async function testEntrance(browser,url){
  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});
  try{
   await page.addInitScript(()=>{localStorage.setItem('arena.mute','true');sessionStorage.setItem('arena.pair','[25,6]')});
-  await page.goto(url);
+  await page.goto(url+'/index.html');
   const field=page.locator('#battlefield'),start=page.locator('#start');
   await start.waitFor();
   for(const asset of ['bg-meadow','red','brendan']){

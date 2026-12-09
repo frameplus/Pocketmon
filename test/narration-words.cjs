@@ -18,7 +18,7 @@ module.exports=async function testNarrationWords(browser,url){
       Object.defineProperty(window,'speechSynthesis',{value:synth});
       Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}}});
     });
-    await page.goto(url);
+    await page.goto(url+'/index.html');
     const searches=page.locator('#chooser').getByPlaceholder('검색',{exact:true});
     await searches.first().waitFor();
     assert.equal(await searches.count(),2);

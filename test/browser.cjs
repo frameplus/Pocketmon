@@ -5,6 +5,7 @@ let browser;
 try{
  for(let i=0;i<30;i++){try{if((await fetch(url+'/health')).ok)break}catch{}await new Promise(r=>setTimeout(r,300))}
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-device-for-media-stream']});
+ await require('./player-entry.cjs')(browser,url);
  await require('./narration-words.cjs')(browser,url);
  await require('./dex-layout.cjs')(browser,url);
  await require('./bilingual-battle.cjs')(browser,url);
@@ -26,7 +27,7 @@ try{
   const slot=i=>el('#slot'+i);
   const search=async(i,query)=>{await slot(i).locator('.pick-query').fill(query);await slot(i).locator('.suggest button').first().click()};
   const shot=async stage=>{if(process.env.SCREENSHOTS){fs.mkdirSync('screenshots',{recursive:true});await page.screenshot({path:`screenshots/${stage}-${width}.png`})}};
-  page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
+  page.on('pageerror',e=>errors.push(e.message));await page.goto(url+'/index.html');
   await el('#start').waitFor();assert.equal(await name(0),'피카츄');assert.equal(await el('#slot0 .card-hp').innerText(),'110');
   assert.ok(await el('#language').isHidden());assert.equal(await el('#prediction').count(),0);
   assert.deepEqual(await slot(0).locator('.stats b').allTextContents(),['110','75','60','70','70','110']);
@@ -68,6 +69,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#battlefield').dataset.scene==='battle');await shot('battle');
   await el('#skip').click();await el('#result h2').waitFor();await shot('result');
   await el('#rematch').click();await el('#skip').click();await el('#result h2').waitFor();await el('#different').click();
+  await page.getByRole('link',{name:'PLAY AS HENRY'}).click();await el('#player-cover button').click();
   await menu('history');assert.equal(await el('.record').count(),2);assert.equal(await el('.record small').first().innerText(),'오늘');
   assert.equal(await el('.record-summary div').count(),3);
   await el('.record button').first().click();await el('#exit').click();await menu('history');assert.equal(await el('.record').count(),2);

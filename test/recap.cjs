@@ -23,7 +23,7 @@ module.exports=async function testRecap(browser,url){
   });
   const speech=[];
   page.on('request',r=>{if(r.url().endsWith('/api/narration'))speech.push(r.postDataJSON().text)});
-  await page.goto(url);await page.locator('#start').click();
+  await page.goto(url+'/index.html');await page.locator('#start').click();
   await page.locator('#result h2').waitFor({timeout:60000});
   assert.match(await page.locator('#result').innerText(),/불가사의부적/);
   await page.waitForFunction(()=>document.querySelector('#read-result').getAttribute('aria-pressed')==='true'&&!document.querySelector('#read-status').textContent);
