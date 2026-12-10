@@ -125,22 +125,37 @@
   $('practice').setAttribute('aria-pressed',String(mode==='practice'));$('friends').setAttribute('aria-pressed',String(mode==='friends'));
   $('launch').textContent=mode==='practice'?t('3:3 대결 시작','Start team battle'):mode==='join'?t('이 팀으로 참가','Join with this team'):t('이 팀으로 초대방 만들기','Create invite room');
  }
- function choices(){
-  const [s,i]=editing,matches=Game.search(idx,$('query').value,16);
-  $('choices').replaceChildren(...matches.map(p=>{
-   const button=el('button');button.append(art(p.id),el('b',name(p.id)),el('small',(en?p.name:p.en)+' · '+p.types.map(id=>Locale.types[id]).join(' · ')));
+ const choiceList=$('choices'),choiceBatchSize=40;
+ let pickerMatches=[],shownChoices=0;
+ function appendChoices(){
+  const [s,i]=editing,batch=pickerMatches.slice(shownChoices,shownChoices+choiceBatchSize);
+  shownChoices+=batch.length;
+  choiceList.append(...batch.map(p=>{
+   const button=el('button'),image=art(p.id);image.loading='lazy';
+   button.append(image,el('b',name(p.id)),el('small',(en?p.name:p.en)+' · '+p.types.map(id=>Locale.types[id]).join(' · ')));
    button.onclick=()=>{
     const other=teams[s].findIndex(id=>by.get(id).dex===p.dex);
     if(other>=0&&other!==i)teams[s][other]=teams[s][i];
     teams[s][i]=p.id;previewRound=i;$('picker').close();renderSetup();
    };return button;
   }));
-  if(!matches.length)$('choices').textContent=t('이름이나 도감 번호를 다시 입력해 줘.','Try a different name or Pokédex number.');
+ }
+ choiceList.addEventListener('scroll',()=>{
+  if(shownChoices<pickerMatches.length && choiceList.scrollHeight-choiceList.scrollTop-choiceList.clientHeight<choiceList.clientHeight)appendChoices();
+ });
+ choiceList.addEventListener('focusin',event=>{
+  if(shownChoices<pickerMatches.length && event.target===choiceList.lastElementChild)appendChoices();
+ });
+ function choices(){
+  pickerMatches=Game.search(idx,$('query').value,idx.length);
+  shownChoices=0;choiceList.replaceChildren();choiceList.scrollTop=0;
+  if(pickerMatches.length)appendChoices();
+  else choiceList.textContent=t('이름이나 도감 번호를 다시 입력해 줘.','Try a different name or Pokédex number.');
  }
  function pick(s,i){
   stopListening();
   editing=[s,i];$('pick-title').textContent=t((i+1)+'번 포켓몬 선택','Choose Pokémon '+(i+1));
-  $('query').value='';choices();$('picker').showModal();$('query').focus();
+  $('query').value='';$('picker').showModal();choices();$('query').focus();
  }
  let recognition=null;
  const mic=$('pick-mic'),hint=$('mic-status');

@@ -10,6 +10,7 @@ try{
  await require('./dex-layout.cjs')(browser,url);
  await require('./bilingual-battle.cjs')(browser,url);
  await require('./result-home.cjs')(browser,url);
+ await require('./team-picker-scroll.cjs')(browser,url);
  await require('./team-rooms.cjs')(browser,url);
  await require('./team-finisher.cjs')(browser,url);
  await require('./elemental-fighters.cjs')(browser,url);
