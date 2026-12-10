@@ -58,5 +58,8 @@ body:has(#watch:not([hidden])){overflow:hidden}
 .duel>p{margin:8px 0;line-height:1.55}
 .duel .type-tip{border-radius:8px;background:#edf4ff;padding:9px 12px;color:#193962}
 .duel>button{font-size:14px}
+#picker[open]{display:flex;flex-direction:column}
+#picker > :not(#choices){flex-shrink:0}
+#choices{min-height:0;overscroll-behavior-y:contain}
 #choices small{color:#425676;overflow-wrap:anywhere}
 @media(max-width:600px){#setup{padding:12px 0}#setup>.modes,#lineups{margin-inline:10px}main:has(#setup:not([hidden])){padding-inline:0}main:has(#setup:not([hidden]))>h1,main:has(#setup:not([hidden]))>.rules{margin-inline:12px}}
